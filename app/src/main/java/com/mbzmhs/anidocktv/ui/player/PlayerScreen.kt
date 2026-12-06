@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -122,6 +123,15 @@ fun PlayerScreen(
     onSwitchSource: (PlayerSwitch) -> Unit = {},
 ) {
     val context = LocalContext.current
+    // 播放器页面常驻期间保持屏幕常亮:无论正在播放、暂停,还是停在菜单/选集界面,
+    // 都不能让系统因空闲进入休眠或触发屏保。view 级 keepScreenOn 随组合进入/退出
+    // 自动设置/撤销,不需要 WAKE_LOCK 权限,也不影响播放器之外的页面。
+    val hostView = LocalView.current
+    DisposableEffect(hostView) {
+        val previous = hostView.keepScreenOn
+        hostView.keepScreenOn = true
+        onDispose { hostView.keepScreenOn = previous }
+    }
     // 控制器不随 source 重建:选集/自动连播换源时保留 vout/Surface,原地 open 平滑切换
     val controller = remember { VlcPlayerController(context.applicationContext) }
     val pScope = rememberCoroutineScope()
